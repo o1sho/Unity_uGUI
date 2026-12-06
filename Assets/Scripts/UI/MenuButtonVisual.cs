@@ -19,9 +19,13 @@ public class MenuButtonVisual : MonoBehaviour, ISelectHandler, IDeselectHandler,
     [SerializeField] private float fadeDuration = 0.16f;
     [SerializeField] private float selectedScale = 1.04f;
 
+    [Header("LabelText")]
+    [SerializeField] private string textButton = "Continue";
+
     private void Awake()
     {
         SetInstantState(false);
+        labelText.text = textButton;
     }
 
     private void Start()
