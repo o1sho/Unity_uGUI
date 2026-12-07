@@ -77,7 +77,7 @@ TextureImporter:
     maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 2
+    textureCompression: 0
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -115,7 +115,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: UI_SaveSlot_BG_LoadScreen_Focus
+      name: UI_SaveSlot_BG_LoadScreen_Focu
       rect:
         serializedVersion: 2
         x: 0
@@ -152,8 +152,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: a47ae7d712fcb4e148f037290506f4bd
-      internalID: 1931983991
+      spriteID: 72a6b6b3f26994706b12e1bfb8bf7b48
+      internalID: -2004107839
       vertices: []
       indices: 
       edges: []
@@ -162,7 +162,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 161f56ca53d8d41de836a6dfd76a0e19
+    spriteID: 4da0eff1ff3a6486691df0a693d1dbc3
     internalID: 0
     vertices: []
     indices: 
@@ -170,12 +170,10 @@ TextureImporter:
     weights: []
     secondaryTextures: []
     spriteCustomMetadata:
-      entries:
-      - key: SpriteEditor.SliceSettings
-        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":2.0},"gridSpriteSize":{"x":1872.0,"y":288.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":2,"keepEmptyRects":false,"isAlternate":false}'
+      entries: []
     nameFileIdTable:
-      UI_SaveSlot_BG_LoadScreen_Default: 1931983991
-      UI_SaveSlot_BG_LoadScreen_Focus: -5168764272254703029
+      UI_SaveSlot_BG_LoadScreen_Default: -2004107839
+      UI_SaveSlot_BG_LoadScreen_Focu: -5168764272254703029
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
