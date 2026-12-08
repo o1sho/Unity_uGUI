@@ -8,25 +8,39 @@ using DG.Tweening;
 
 public class MenuFlowController : MonoBehaviour
 {
+    private enum ActiveScreen { MainMenu, LoadGame, NewGame }
+
     [Header("Main Menu")]
     [SerializeField] private CanvasGroup mainMenuScreen;
     [SerializeField] private Button mainMenuLoadButton;
+    [SerializeField] private Button mainMenuNewGameButton;
 
     [Header("Load Game")]
     [SerializeField] private CanvasGroup loadGameScreen;
     [SerializeField] private CanvasGroup loadGameContentGroup;
     [SerializeField] private List<SaveSlotItem> saveSlots;
+
+    [Header("New Game")]
+    [SerializeField] private CanvasGroup newGameScreen;
+    [SerializeField] private CanvasGroup newGameContentGroup;
+    [SerializeField] private NewGameScreenView newGameView;
+
+    [Header("Shared Modals")]
     [SerializeField] private ConfirmPopupView confirmPopup;
 
     [Header("Transition")]
     [SerializeField] private float screenFadeDuration = 0.22f;
 
     private SaveSlotItem currentSelectedSlot;
-    private bool isInLoadGame;
+    private ActiveScreen activeScreen = ActiveScreen.MainMenu;
 
     private void Awake()
     {
-        mainMenuLoadButton.onClick.AddListener(OpenLoadGame);
+        if (mainMenuLoadButton != null)
+            mainMenuLoadButton.onClick.AddListener(OpenLoadGame);
+
+        if (mainMenuNewGameButton != null)
+            mainMenuNewGameButton.onClick.AddListener(OpenNewGame);
 
         foreach (SaveSlotItem slot in saveSlots)
         {
@@ -34,48 +48,65 @@ public class MenuFlowController : MonoBehaviour
             slot.OnSlotSelected += s => currentSelectedSlot = s;
         }
 
-        mainMenuScreen.gameObject.SetActive(true);
-        mainMenuScreen.alpha = 1f;
-        mainMenuScreen.interactable = true;
-        mainMenuScreen.blocksRaycasts = true;
+        if (newGameView != null)
+            newGameView.OnPathConfirmed += HandleNewGamePathSelected;
 
-        loadGameScreen.gameObject.SetActive(false);
-        loadGameScreen.alpha = 0f;
+        SetScreenActive(mainMenuScreen, true);
+        SetScreenActive(loadGameScreen, false);
+        SetScreenActive(newGameScreen, false);
     }
 
     private void Update()
+    {
+        if (activeScreen == ActiveScreen.MainMenu || confirmPopup.IsBusy) return;
+
+        bool backPressed = (Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame)
+                        || (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame);
+
+        if (backPressed)
         {
-            if (!isInLoadGame || confirmPopup.IsBusy) return;
+            if (activeScreen == ActiveScreen.LoadGame) BackToMainMenu(loadGameScreen, mainMenuLoadButton);
+            else if (activeScreen == ActiveScreen.NewGame) BackToMainMenu(newGameScreen, mainMenuNewGameButton);
+            return;
+        }
 
-            bool backPressed = (Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame)
-                            || (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame);
-
-            if (backPressed)
-            {
-                BackToMainMenu();
-                return;
-            }
-
+        if (activeScreen == ActiveScreen.LoadGame)
+        {
             bool deletePressed = (Gamepad.current != null && Gamepad.current.buttonWest.wasPressedThisFrame)
-                            || (Keyboard.current != null && Keyboard.current.deleteKey.wasPressedThisFrame);
+                              || (Keyboard.current != null && Keyboard.current.deleteKey.wasPressedThisFrame);
 
             if (deletePressed && currentSelectedSlot != null && !currentSelectedSlot.IsEmpty)
                 HandleSlotDeleteRequest(currentSelectedSlot);
         }
+        else if (activeScreen == ActiveScreen.NewGame)
+        {
+            bool toggleDisplay = (Gamepad.current != null && Gamepad.current.buttonNorth.wasPressedThisFrame)
+                              || (Keyboard.current != null && (Keyboard.current.tabKey.wasPressedThisFrame || Keyboard.current.yKey.wasPressedThisFrame));
+
+            if (toggleDisplay && newGameView != null)
+                newGameView.ToggleDisplayMode();
+        }
+    }
 
     public void OpenLoadGame()
     {
-        isInLoadGame = true;
+        activeScreen = ActiveScreen.LoadGame;
         SwitchScreens(mainMenuScreen, loadGameScreen, SelectFirstFilledSlot);
     }
 
-    public void BackToMainMenu()
+    public void OpenNewGame()
     {
-        isInLoadGame = false;
-        SwitchScreens(loadGameScreen, mainMenuScreen, () =>
+        activeScreen = ActiveScreen.NewGame;
+        SwitchScreens(mainMenuScreen, newGameScreen, () => newGameView.PrepareAndFocusDefault());
+    }
+
+    private void BackToMainMenu(CanvasGroup currentScreen, Button returnButton)
+    {
+        activeScreen = ActiveScreen.MainMenu;
+        SwitchScreens(currentScreen, mainMenuScreen, () =>
         {
-            if (EventSystem.current != null)
-                EventSystem.current.SetSelectedGameObject(mainMenuLoadButton.gameObject);
+            if (returnButton != null && EventSystem.current != null)
+                EventSystem.current.SetSelectedGameObject(returnButton.gameObject);
         });
     }
 
@@ -98,11 +129,30 @@ public class MenuFlowController : MonoBehaviour
         });
     }
 
+    private void HandleNewGamePathSelected(CombatPathCard card)
+    {
+        if (confirmPopup.IsOpen) return;
+
+        confirmPopup.Show($"Begin {card.PathTitle}?", newGameContentGroup, () =>
+        {
+            Debug.Log($"[Void Reign] Starting New Game as: {card.PathTitle}");
+        });
+    }
+
     private void SelectFirstFilledSlot()
     {
         SaveSlotItem firstFilled = saveSlots.Find(s => !s.IsEmpty);
-        if (firstFilled != null && EventSystem.current != null)
-            EventSystem.current.SetSelectedGameObject(firstFilled.gameObject);
+        if (EventSystem.current != null)
+            EventSystem.current.SetSelectedGameObject(firstFilled != null ? firstFilled.gameObject : null);
+    }
+
+    private void SetScreenActive(CanvasGroup group, bool active)
+    {
+        if (group == null) return;
+        group.gameObject.SetActive(active);
+        group.alpha = active ? 1f : 0f;
+        group.interactable = active;
+        group.blocksRaycasts = active;
     }
 
     private void SwitchScreens(CanvasGroup from, CanvasGroup to, Action onShown)
