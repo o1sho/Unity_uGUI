@@ -8,12 +8,13 @@ using DG.Tweening;
 
 public class MenuFlowController : MonoBehaviour
 {
-    private enum ActiveScreen { MainMenu, LoadGame, NewGame }
+    private enum ActiveScreen { MainMenu, LoadGame, NewGame, Options }
 
     [Header("Main Menu")]
     [SerializeField] private CanvasGroup mainMenuScreen;
     [SerializeField] private Button mainMenuLoadButton;
     [SerializeField] private Button mainMenuNewGameButton;
+    [SerializeField] private Button mainMenuOptionsButton;
 
     [Header("Load Game")]
     [SerializeField] private CanvasGroup loadGameScreen;
@@ -24,6 +25,11 @@ public class MenuFlowController : MonoBehaviour
     [SerializeField] private CanvasGroup newGameScreen;
     [SerializeField] private CanvasGroup newGameContentGroup;
     [SerializeField] private NewGameScreenView newGameView;
+
+    [Header("Options")]
+    [SerializeField] private CanvasGroup optionsScreen;
+    [SerializeField] private CanvasGroup optionsContentGroup;
+    [SerializeField] private OptionsScreenView optionsView;
 
     [Header("Shared Modals")]
     [SerializeField] private ConfirmPopupView confirmPopup;
@@ -36,11 +42,9 @@ public class MenuFlowController : MonoBehaviour
 
     private void Awake()
     {
-        if (mainMenuLoadButton != null)
-            mainMenuLoadButton.onClick.AddListener(OpenLoadGame);
-
-        if (mainMenuNewGameButton != null)
-            mainMenuNewGameButton.onClick.AddListener(OpenNewGame);
+        if (mainMenuLoadButton != null) mainMenuLoadButton.onClick.AddListener(OpenLoadGame);
+        if (mainMenuNewGameButton != null) mainMenuNewGameButton.onClick.AddListener(OpenNewGame);
+        if (mainMenuOptionsButton != null) mainMenuOptionsButton.onClick.AddListener(OpenOptions);
 
         foreach (SaveSlotItem slot in saveSlots)
         {
@@ -54,6 +58,7 @@ public class MenuFlowController : MonoBehaviour
         SetScreenActive(mainMenuScreen, true);
         SetScreenActive(loadGameScreen, false);
         SetScreenActive(newGameScreen, false);
+        SetScreenActive(optionsScreen, false);
     }
 
     private void Update()
@@ -67,6 +72,7 @@ public class MenuFlowController : MonoBehaviour
         {
             if (activeScreen == ActiveScreen.LoadGame) BackToMainMenu(loadGameScreen, mainMenuLoadButton);
             else if (activeScreen == ActiveScreen.NewGame) BackToMainMenu(newGameScreen, mainMenuNewGameButton);
+            else if (activeScreen == ActiveScreen.Options) BackToMainMenu(optionsScreen, mainMenuOptionsButton);
             return;
         }
 
@@ -86,6 +92,28 @@ public class MenuFlowController : MonoBehaviour
             if (toggleDisplay && newGameView != null)
                 newGameView.ToggleDisplayMode();
         }
+        else if (activeScreen == ActiveScreen.Options && optionsView != null)
+        {
+            bool prevTab = (Gamepad.current != null && Gamepad.current.leftShoulder.wasPressedThisFrame)
+                        || (Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame);
+
+            bool nextTab = (Gamepad.current != null && Gamepad.current.rightShoulder.wasPressedThisFrame)
+                        || (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame);
+
+            if (prevTab) optionsView.SwitchTab(-1);
+            else if (nextTab) optionsView.SwitchTab(1);
+
+            bool resetPressed = (Gamepad.current != null && Gamepad.current.buttonWest.wasPressedThisFrame)
+                             || (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame);
+
+            if (resetPressed)
+            {
+                confirmPopup.Show("Reset settings to default?", optionsContentGroup, () =>
+                {
+                    optionsView.ResetCurrentTab();
+                });
+            }
+        }
     }
 
     public void OpenLoadGame()
@@ -98,6 +126,12 @@ public class MenuFlowController : MonoBehaviour
     {
         activeScreen = ActiveScreen.NewGame;
         SwitchScreens(mainMenuScreen, newGameScreen, () => newGameView.PrepareAndFocusDefault());
+    }
+
+    public void OpenOptions()
+    {
+        activeScreen = ActiveScreen.Options;
+        SwitchScreens(mainMenuScreen, optionsScreen, () => optionsView.PrepareAndFocusDefault());
     }
 
     private void BackToMainMenu(CanvasGroup currentScreen, Button returnButton)
